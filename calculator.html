@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 20% 50%, #1a0533 0%, #0a0a1a 40%, #000d1a 100%);
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .calc-wrapper {
+    width: 360px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 8px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 7px 0;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(255,255,255,0.45);
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-tab.active {
+    background: rgba(139,92,246,0.35);
+    color: #c4b5fd;
+    box-shadow: 0 0 12px rgba(139,92,246,0.3);
+  }
+  .mode-tab:hover:not(.active) { color: rgba(255,255,255,0.7); }
+
+  /* Display */
+  .display {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  .history {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: rgba(196,181,253,0.5);
+    min-height: 18px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 4px;
+  }
+  .main-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 36px;
+    color: #f0e6ff;
+    text-align: right;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.1;
+    transition: font-size 0.1s;
+  }
+  .main-display.small { font-size: 24px; }
+  .main-display.xsmall { font-size: 18px; }
+
+  /* Memory bar */
+  .memory-bar {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .mem-btn {
+    flex: 1;
+    padding: 7px 0;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 9px;
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.5);
+    font-family: 'Outfit', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mem-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .mem-btn:active { transform: scale(0.95); }
+  .mem-btn.has-memory { color: #a78bfa; border-color: rgba(167,139,250,0.3); }
+
+  /* Button grid */
+  .btn-grid {
+    display: grid;
+    gap: 8px;
+  }
+  .btn-grid.standard { grid-template-columns: repeat(4, 1fr); }
+  .btn-grid.scientific { grid-template-columns: repeat(4, 1fr); }
+  .btn-grid.percentage { grid-template-columns: repeat(2, 1fr); }
+
+  button.btn {
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 0;
+    height: 58px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  button.btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.1s;
+  }
+  button.btn:hover::after { background: rgba(255,255,255,0.07); }
+  button.btn:active { transform: scale(0.94); }
+
+  /* Button types */
+  .btn-num {
+    background: rgba(255,255,255,0.07);
+    color: #f0e6ff;
+  }
+  .btn-op {
+    background: rgba(139,92,246,0.2);
+    color: #c4b5fd;
+    border-color: rgba(139,92,246,0.25);
+    font-size: 20px;
+  }
+  .btn-action {
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.6);
+    font-size: 13px;
+  }
+  .btn-equals {
+    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    color: #fff;
+    border-color: rgba(139,92,246,0.5);
+    font-size: 22px;
+    box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+  }
+  .btn-equals:hover::after { background: rgba(255,255,255,0.1); }
+  .btn-clear {
+    background: rgba(239,68,68,0.15);
+    color: #fca5a5;
+    border-color: rgba(239,68,68,0.2);
+  }
+  .btn-sci {
+    background: rgba(16,185,129,0.12);
+    color: #6ee7b7;
+    border-color: rgba(16,185,129,0.2);
+    font-size: 13px;
+  }
+  .btn-pct-shortcut {
+    background: rgba(245,158,11,0.12);
+    color: #fcd34d;
+    border-color: rgba(245,158,11,0.2);
+    font-size: 14px;
+    height: 68px;
+  }
+  .btn-zero { grid-column: span 2; }
+
+  /* Percentage mode layout */
+  .pct-section { margin-bottom: 8px; }
+  .pct-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    padding-left: 2px;
+  }
+
+  /* Error flash */
+  @keyframes errorFlash {
+    0%,100% { border-color: rgba(255,255,255,0.08); }
+    50% { border-color: rgba(239,68,68,0.6); }
+  }
+  .display.error { animation: errorFlash 0.4s ease; }
+
+  /* Memory indicator */
+  .mem-indicator {
+    font-size: 10px;
+    color: #a78bfa;
+    text-align: right;
+    margin-bottom: 4px;
+    min-height: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+<div class="calc-wrapper">
+  <div class="mode-tabs">
+    <button class="mode-tab active" data-mode="standard">STD</button>
+    <button class="mode-tab" data-mode="scientific">SCI</button>
+    <button class="mode-tab" data-mode="percentage">PCT</button>
+  </div>
+
+  <div class="display" id="display">
+    <div class="history" id="history"></div>
+    <div class="main-display" id="mainDisplay">0</div>
+  </div>
+
+  <div class="mem-indicator" id="memIndicator"></div>
+
+  <div class="memory-bar">
+    <button class="mem-btn" id="btnMC" onclick="memClear()">MC</button>
+    <button class="mem-btn" id="btnMR" onclick="memRecall()">MR</button>
+    <button class="mem-btn" id="btnMPlus" onclick="memAdd()">M+</button>
+    <button class="mem-btn" id="btnMS" onclick="memStore()">MS</button>
+  </div>
+
+  <!-- Standard mode -->
+  <div id="modeStandard" class="btn-grid standard">
+    <button class="btn btn-action" onclick="clearAll()">AC</button>
+    <button class="btn btn-action" onclick="toggleSign()">+/−</button>
+    <button class="btn btn-action" onclick="inputPercent()">%</button>
+    <button class="btn btn-op" onclick="inputOp('÷')">÷</button>
+
+    <button class="btn btn-num" onclick="inputDigit('7')">7</button>
+    <button class="btn btn-num" onclick="inputDigit('8')">8</button>
+    <button class="btn btn-num" onclick="inputDigit('9')">9</button>
+    <button class="btn btn-op" onclick="inputOp('×')">×</button>
+
+    <button class="btn btn-num" onclick="inputDigit('4')">4</button>
+    <button class="btn btn-num" onclick="inputDigit('5')">5</button>
+    <button class="btn btn-num" onclick="inputDigit('6')">6</button>
+    <button class="btn btn-op" onclick="inputOp('−')">−</button>
+
+    <button class="btn btn-num" onclick="inputDigit('1')">1</button>
+    <button class="btn btn-num" onclick="inputDigit('2')">2</button>
+    <button class="btn btn-num" onclick="inputDigit('3')">3</button>
+    <button class="btn btn-op" onclick="inputOp('+')">+</button>
+
+    <button class="btn btn-num btn-zero" onclick="inputDigit('0')">0</button>
+    <button class="btn btn-num" onclick="inputDot()">.</button>
+    <button class="btn btn-equals" onclick="calculate()">=</button>
+  </div>
+
+  <!-- Scientific mode -->
+  <div id="modeScientific" class="btn-grid scientific" style="display:none">
+    <button class="btn btn-sci" onclick="sciFunc('sin')">sin</button>
+    <button class="btn btn-sci" onclick="sciFunc('cos')">cos</button>
+    <button class="btn btn-sci" onclick="sciFunc('tan')">tan</button>
+    <button class="btn btn-action" onclick="clearAll()">AC</button>
+
+    <button class="btn btn-sci" onclick="sciFunc('log')">log</button>
+    <button class="btn btn-sci" onclick="sciFunc('ln')">ln</button>
+    <button class="btn btn-sci" onclick="sciFunc('sqrt')">√</button>
+    <button class="btn btn-sci" onclick="sciFunc('sq')">x²</button>
+
+    <button class="btn btn-sci" onclick="inputPi()">π</button>
+    <button class="btn btn-action" onclick="toggleSign()">+/−</button>
+    <button class="btn btn-action" onclick="backspace()">⌫</button>
+    <button class="btn btn-op" onclick="inputOp('÷')">÷</button>
+
+    <button class="btn btn-num" onclick="inputDigit('7')">7</button>
+    <button class="btn btn-num" onclick="inputDigit('8')">8</button>
+    <button class="btn btn-num" onclick="inputDigit('9')">9</button>
+    <button class="btn btn-op" onclick="inputOp('×')">×</button>
+
+    <button class="btn btn-num" onclick="inputDigit('4')">4</button>
+    <button class="btn btn-num" onclick="inputDigit('5')">5</button>
+    <button class="btn btn-num" onclick="inputDigit('6')">6</button>
+    <button class="btn btn-op" onclick="inputOp('−')">−</button>
+
+    <button class="btn btn-num" onclick="inputDigit('1')">1</button>
+    <button class="btn btn-num" onclick="inputDigit('2')">2</button>
+    <button class="btn btn-num" onclick="inputDigit('3')">3</button>
+    <button class="btn btn-op" onclick="inputOp('+')">+</button>
+
+    <button class="btn btn-num btn-zero" onclick="inputDigit('0')">0</button>
+    <button class="btn btn-num" onclick="inputDot()">.</button>
+    <button class="btn btn-equals" onclick="calculate()">=</button>
+  </div>
+
+  <!-- Percentage mode -->
+  <div id="modePercentage" style="display:none">
+    <div class="pct-section">
+      <div class="pct-label">Quick Apply</div>
+      <div class="btn-grid percentage">
+        <button class="btn btn-pct-shortcut" onclick="applyPct(8, 'add')">+8% Tax</button>
+        <button class="btn btn-pct-shortcut" onclick="applyPct(18, 'add')">+18% Tax</button>
+        <button class="btn btn-pct-shortcut" onclick="applyPct(10, 'sub')">−10% Discount</button>
+        <button class="btn btn-pct-shortcut" onclick="applyPct(50, 'sub')">−50% Discount</button>
+      </div>
+    </div>
+    <div class="pct-section" style="margin-top:10px">
+      <div class="pct-label">Standard Input</div>
+      <div class="btn-grid standard">
+        <button class="btn btn-action" onclick="clearAll()">AC</button>
+        <button class="btn btn-action" onclick="toggleSign()">+/−</button>
+        <button class="btn btn-action" onclick="backspace()">⌫</button>
+        <button class="btn btn-op" onclick="inputOp('÷')">÷</button>
+
+        <button class="btn btn-num" onclick="inputDigit('7')">7</button>
+        <button class="btn btn-num" onclick="inputDigit('8')">8</button>
+        <button class="btn btn-num" onclick="inputDigit('9')">9</button>
+        <button class="btn btn-op" onclick="inputOp('×')">×</button>
+
+        <button class="btn btn-num" onclick="inputDigit('4')">4</button>
+        <button class="btn btn-num" onclick="inputDigit('5')">5</button>
+        <button class="btn btn-num" onclick="inputDigit('6')">6</button>
+        <button class="btn btn-op" onclick="inputOp('−')">−</button>
+
+        <button class="btn btn-num" onclick="inputDigit('1')">1</button>
+        <button class="btn btn-num" onclick="inputDigit('2')">2</button>
+        <button class="btn btn-num" onclick="inputDigit('3')">3</button>
+        <button class="btn btn-op" onclick="inputOp('+')">+</button>
+
+        <button class="btn btn-num btn-zero" onclick="inputDigit('0')">0</button>
+        <button class="btn btn-num" onclick="inputDot()">.</button>
+        <button class="btn btn-equals" onclick="calculate()">=</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// State
+let currentVal = '0';
+let prevVal = null;
+let operator = null;
+let waitingForOperand = false;
+let historyExpr = '';
+let memory = null;
+let isError = false;
+let currentMode = 'standard';
+
+const mainDisplay = document.getElementById('mainDisplay');
+const historyEl = document.getElementById('history');
+const displayEl = document.getElementById('display');
+const memIndicator = document.getElementById('memIndicator');
+
+// ── Display ──────────────────────────────────────────────
+function formatNumber(val) {
+  if (val === 'Error') return 'Error';
+  const n = parseFloat(val);
+  if (isNaN(n)) return val;
+  // Scientific notation for very large/small
+  if (Math.abs(n) >= 1e15 || (Math.abs(n) < 1e-9 && n !== 0)) {
+    return n.toExponential(6).replace(/\.?0+e/, 'e');
+  }
+  // Truncate to 15 significant digits
+  let s = parseFloat(n.toPrecision(15)).toString();
+  return s;
+}
+
+function updateDisplay() {
+  const formatted = formatNumber(currentVal);
+  mainDisplay.textContent = formatted;
+  // Adjust font size
+  mainDisplay.classList.remove('small', 'xsmall');
+  if (formatted.length > 14) mainDisplay.classList.add('xsmall');
+  else if (formatted.length > 9) mainDisplay.classList.add('small');
+  historyEl.textContent = historyExpr;
+  memIndicator.textContent = memory !== null ? 'M = ' + formatNumber(String(memory)) : '';
+  // Update MR/MC style
+  document.getElementById('btnMR').classList.toggle('has-memory', memory !== null);
+  document.getElementById('btnMC').classList.toggle('has-memory', memory !== null);
+}
+
+function flashError() {
+  displayEl.classList.remove('error');
+  void displayEl.offsetWidth;
+  displayEl.classList.add('error');
+  setTimeout(() => displayEl.classList.remove('error'), 400);
+}
+
+// ── Core input ───────────────────────────────────────────
+function inputDigit(d) {
+  if (isError) { clearAll(); }
+  if (waitingForOperand) {
+    currentVal = d;
+    waitingForOperand = false;
+  } else {
+    currentVal = currentVal === '0' ? d : currentVal + d;
+  }
+  updateDisplay();
+}
+
+function inputDot() {
+  if (isError) { clearAll(); }
+  if (waitingForOperand) { currentVal = '0.'; waitingForOperand = false; updateDisplay(); return; }
+  if (!currentVal.includes('.')) currentVal += '.';
+  updateDisplay();
+}
+
+function inputOp(op) {
+  if (isError) return;
+  const cur = parseFloat(currentVal);
+  if (operator && !waitingForOperand) {
+    const result = compute(prevVal, cur, operator);
+    if (result === null) { showError(); return; }
+    historyExpr = formatNumber(String(result)) + ' ' + op;
+    currentVal = String(result);
+    prevVal = result;
+  } else {
+    prevVal = cur;
+    historyExpr = formatNumber(currentVal) + ' ' + op;
+  }
+  operator = op;
+  waitingForOperand = true;
+  updateDisplay();
+}
+
+function compute(a, b, op) {
+  switch(op) {
+    case '+': return a + b;
+    case '−': return a - b;
+    case '×': return a * b;
+    case '÷': return b === 0 ? null : a / b;
+  }
+  return b;
+}
+
+function calculate() {
+  if (isError) return;
+  if (operator === null) { historyExpr = formatNumber(currentVal) + ' ='; updateDisplay(); return; }
+  const b = parseFloat(currentVal);
+  const result = compute(prevVal, b, operator);
+  if (result === null) { showError(); return; }
+  historyExpr = formatNumber(String(prevVal)) + ' ' + operator + ' ' + formatNumber(currentVal) + ' =';
+  currentVal = String(parseFloat(result.toPrecision(15)));
+  operator = null;
+  prevVal = null;
+  waitingForOperand = false;
+  updateDisplay();
+}
+
+function showError() {
+  currentVal = 'Error';
+  operator = null;
+  prevVal = null;
+  waitingForOperand = false;
+  isError = true;
+  historyExpr = 'Division by zero';
+  flashError();
+  updateDisplay();
+}
+
+function clearAll() {
+  currentVal = '0';
+  prevVal = null;
+  operator = null;
+  waitingForOperand = false;
+  historyExpr = '';
+  isError = false;
+  updateDisplay();
+}
+
+function backspace() {
+  if (isError) { clearAll(); return; }
+  if (waitingForOperand) return;
+  currentVal = currentVal.length > 1 ? currentVal.slice(0, -1) : '0';
+  updateDisplay();
+}
+
+function toggleSign() {
+  if (isError) return;
+  const n = parseFloat(currentVal);
+  if (isNaN(n) || n === 0) return;
+  currentVal = String(-n);
+  updateDisplay();
+}
+
+function inputPercent() {
+  if (isError) return;
+  const n = parseFloat(currentVal);
+  currentVal = String(n / 100);
+  updateDisplay();
+}
+
+// ── Scientific ───────────────────────────────────────────
+function sciFunc(fn) {
+  if (isError) return;
+  const n = parseFloat(currentVal);
+  let result;
+  const toRad = deg => deg * Math.PI / 180;
+  switch(fn) {
+    case 'sin': result = Math.sin(toRad(n)); break;
+    case 'cos': result = Math.cos(toRad(n)); break;
+    case 'tan':
+      // tan(90), tan(270) etc → undefined
+      if (Math.abs(Math.cos(toRad(n))) < 1e-10) { showError(); return; }
+      result = Math.tan(toRad(n)); break;
+    case 'log':
+      if (n <= 0) { showError(); return; }
+      result = Math.log10(n); break;
+    case 'ln':
+      if (n <= 0) { showError(); return; }
+      result = Math.log(n); break;
+    case 'sqrt':
+      if (n < 0) { showError(); return; }
+      result = Math.sqrt(n); break;
+    case 'sq': result = n * n; break;
+  }
+  historyExpr = fn + '(' + formatNumber(currentVal) + ') =';
+  currentVal = String(parseFloat(result.toPrecision(15)));
+  waitingForOperand = false;
+  updateDisplay();
+}
+
+function inputPi() {
+  if (isError) { clearAll(); }
+  currentVal = String(Math.PI);
+  waitingForOperand = false;
+  updateDisplay();
+}
+
+// ── Percentage shortcuts ─────────────────────────────────
+function applyPct(pct, direction) {
+  if (isError) return;
+  const n = parseFloat(currentVal);
+  if (isNaN(n)) return;
+  let result;
+  if (direction === 'add') {
+    result = n * (1 + pct / 100);
+    historyExpr = formatNumber(currentVal) + ' + ' + pct + '% =';
+  } else {
+    result = n * (1 - pct / 100);
+    historyExpr = formatNumber(currentVal) + ' − ' + pct + '% =';
+  }
+  currentVal = String(parseFloat(result.toPrecision(15)));
+  waitingForOperand = false;
+  updateDisplay();
+}
+
+// ── Memory ───────────────────────────────────────────────
+function memClear() { memory = null; updateDisplay(); }
+function memRecall() {
+  if (memory === null) return;
+  currentVal = String(memory);
+  waitingForOperand = false;
+  updateDisplay();
+}
+function memAdd() {
+  if (isError) return;
+  const n = parseFloat(currentVal);
+  memory = (memory || 0) + n;
+  updateDisplay();
+}
+function memStore() {
+  if (isError) return;
+  memory = parseFloat(currentVal);
+  updateDisplay();
+}
+
+// ── Mode switching ───────────────────────────────────────
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    currentMode = tab.dataset.mode;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('modeStandard').style.display = currentMode === 'standard' ? 'grid' : 'none';
+    document.getElementById('modeScientific').style.display = currentMode === 'scientific' ? 'grid' : 'none';
+    document.getElementById('modePercentage').style.display = currentMode === 'percentage' ? 'block' : 'none';
+    clearAll();
+  });
+});
+
+// ── Keyboard support ─────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key >= '0' && e.key <= '9') inputDigit(e.key);
+  else if (e.key === '.') inputDot();
+  else if (e.key === '+') inputOp('+');
+  else if (e.key === '-') inputOp('−');
+  else if (e.key === '*') inputOp('×');
+  else if (e.key === '/') { e.preventDefault(); inputOp('÷'); }
+  else if (e.key === 'Enter' || e.key === '=') calculate();
+  else if (e.key === 'Backspace') backspace();
+  else if (e.key === 'Escape') clearAll();
+  else if (e.key === '%') inputPercent();
+});
+
+// Init
+updateDisplay();
+</script>
+</body>
+</html>
+""
